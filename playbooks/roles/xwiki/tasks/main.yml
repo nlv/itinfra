@@ -19,6 +19,12 @@
     state: present
     update_cache: yes
 
+- name: Install xwiki-mariadb-common package
+  apt:
+    name: "xwiki-mariadb-common"
+    state: present
+    update_cache: yes
+
 - name: Install libmariadb-java
   apt:
     name: libmariadb-java
@@ -31,35 +37,16 @@
     state: started
     enabled: yes
 
-- name: Configure hibernate.cfg.xml for remote MariaDB
-  template:
-    src: hibernate.cfg.xml.j2
-    dest: /etc/xwiki/hibernate.cfg.xml
-    owner: root
-    group: root
-    mode: '0644'
-  notify: restart tomcat10
-
-- name: Configure xwiki.cfg for remote Solr and MariaDB
-  lineinfile:
-    path: /etc/xwiki/xwiki.cfg
-    regexp: 'xwiki.db.{{ item.key }}'
-    line: "xwiki.db.{{ item.key }}={{ item.value }}"
-  loop:
-    - { key: 'url', value: "jdbc:mariadb://{{ xwiki_mariadb_host }}:{{ xwiki_mariadb_port }}/{{ xwiki_mariadb_database }}" }
-    - { key: 'user', value: "{{ xwiki_mariadb_user }}" }
-    - { key: 'password', value: "{{ xwiki_mariadb_password }}" }
-    - { key: 'driver', value: 'org.mariadb.jdbc.Driver' }
-  notify: restart tomcat10
-
 - name: Configure Solr in xwiki.properties
   lineinfile:
     path: /etc/xwiki/xwiki.properties
     regexp: '{{ item.regexp }}'
     line: '{{ item.line }}'
   loop:
-    - { regexp: '^solr\.solr\.home.*', line: 'solr.solr.home=http://{{ xwiki_solr_host }}:{{ xwiki_solr_port }}/solr/{{ xwiki_solr_core }}' }
-    - { regexp: '^solr\.embedded\.indexing=.*', line: 'solr.embedded.indexing=false' }
+    # - { regexp: 'solr\.solr\.home.*', line: 'solr.solr.home=/var/solr/data' }
+    - { regexp: 'solr\.embedded\.indexing=.*', line: 'solr.embedded.indexing=false' }
+    - { regexp: 'solr\.type=.*', line: 'solr.type=remote' }
+    - { regexp: 'solr\.remote\.baseURL', line: 'solr.remote.baseURL=http://{{ xwiki_solr_host }}:{{ xwiki_solr_port }}/solr' }
   notify: restart tomcat10
 
 - name: Open firewall for Tomcat

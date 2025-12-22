@@ -7,11 +7,13 @@
   roles: 
     - role: geerlingguy.mysql
       become: true
-      overwrite_global_mycnf: false
+      overwrite_global_mycnf: true
+      mysql_bind_address: "0.0.0.0"
       mysql_databases:
         - name: xwiki
       mysql_users:
         - name: xwiki
+          host: "%" 
           password: xwiki
           priv: "xwiki.*:ALL"
       mysql_packages:
@@ -22,13 +24,44 @@
 - name: Установка Solr
   hosts: solr
   tags: solr
+  vars:
+    solr_domain: "solr.{{ inventory_hostname }}"
   become: yes
+
+  # pre_tasks:
+  #   - name: Собрать факты о пакетах
+  #     package_facts:
+  #       manager: auto
+  #   - name: Собрать факты о сервисах
+  #     service_facts:
+  #   - name: Установить certbot метод на основе nginx
+  #     set_fact:
+  #       create_method: "{{ 'webroot' if (nginx_package is defined and nginx_package | length > 0 and nginx_service is defined and nginx_service.state == 'running') else 'standalone' }}"
+  #     vars:
+  #       nginx_package: "{{ ansible_facts.packages['nginx'] if ansible_facts.packages is defined and 'nginx' in ansible_facts.packages else [] }}"
+  #       nginx_service: "{{ ansible_facts.services['nginx.service'] if ansible_facts.services is defined and 'nginx.service' in ansible_facts.services else {} }}"
+
+
   roles:
     - role: solr
       solr_version: "9.10.0"
       solr_port: 8983
       xwiki_solr_packages:
         - xwiki-solr9-all 
+    # - role: geerlingguy.certbot
+    #   certbot_install_method: package
+    #   certbot_create_if_missing: true
+    #   certbot_create_method: "{{ create_method }}"
+    #   certbot_certs:
+    #     - domains:
+    #         - "{{ solr_domain }}"
+    #       email: "Leon.V.Nikitin@pravmail.ru"  
+    # - role: geerlingguy.nginx
+    #   nginx_vhosts:
+    #     - server_name: "{{ solr_domain }}"
+    #       root: "/var/www/"
+    #       index: "index.php index.html index.htm"
+    #       template: "{{ playbook_dir }}/templates/solr_nginx.j2" 
       
 
 - name: Установка xwiki
@@ -49,6 +82,8 @@
     - role: xwiki
       xwiki_mariadb_host: "{{ hostvars[groups.db[0]].inventory_hostname }}"
       xwiki_solr_host: "{{ hostvars[groups.solr[0]].inventory_hostname }}"
+      xwiki_mariadb_user: "xwiki"
+      xwiki_mariadb_password: "xwiki"
 
   handlers:
     - name: update hosts file
@@ -75,7 +110,6 @@
       vars:
         nginx_package: "{{ ansible_facts.packages['nginx'] if ansible_facts.packages is defined and 'nginx' in ansible_facts.packages else [] }}"
         nginx_service: "{{ ansible_facts.services['nginx.service'] if ansible_facts.services is defined and 'nginx.service' in ansible_facts.services else {} }}"
-
     - name: Показать выбранный метод
       debug:
         msg: "create_method = {{ create_method }}"
@@ -90,7 +124,6 @@
           - domains:
               - "{{ xwiki_domain }}"
             email: "Leon.V.Nikitin@pravmail.ru"
-
 
 - name: Установка nginx
   hosts: xwiki
@@ -125,15 +158,3 @@
           root: "/var/www/"
           index: "index.php index.html index.htm"
           template: "{{ playbook_dir }}/templates/xwiki_nginx.j2"
-          
-    
-    
-
-
-
-
-
-
-
-
-

@@ -77,3 +77,55 @@
     update_cache: yes
   when: xwiki_solr_packages | length > 0
   become: yes
+
+- name: Ensure XWiki Solr cores exist in /var/solr/data
+  stat:
+    path: "/var/solr/data/{{ item }}"
+  register: xwiki_cores
+  loop:
+    - xwiki_search_9
+    - xwiki_events_9
+    - xwiki_extension_index_9
+    - xwiki_ratings_9
+  become: yes
+
+- name: Remove broken core directories (if exist)
+  file:
+    path: "/opt/solr-9.10.0/server/solr/{{ item.item }}"
+    state: absent
+  loop: "{{ xwiki_cores.results }}"
+  when: item.stat.exists | default(false)
+  become: yes
+
+- name: Create symlinks from /opt/solr to /var/solr/data cores
+  file:
+    src: "/var/solr/data/{{ item.item }}"
+    dest: "/opt/solr-9.10.0/server/solr/{{ item.item }}"
+    state: link
+    owner: solr
+    group: solr
+    mode: '0755'
+  loop: "{{ xwiki_cores.results }}"
+  when: 
+    - item.stat.exists | default(false)
+    - item.stat.isdir | default(false)
+  notify: restart solr
+  become: yes
+
+- name: Verify symlinks created correctly
+  stat:
+    path: "/opt/solr-9.10.0/server/solr/{{ item }}"
+  register: symlinks_check
+  loop:
+    - xwiki_search_9
+    - xwiki_events_9
+    - xwiki_extension_index_9
+    - xwiki_ratings_9
+  become: yes
+
+- name: Fail if symlinks not created
+  fail:
+    msg: "Symlink for {{ item.item }} not created properly"
+  when: not item.stat.exists or not item.stat.islnk
+  loop: "{{ symlinks_check.results }}"
+  become: yes
