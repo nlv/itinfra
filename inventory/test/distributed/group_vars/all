@@ -1,0 +1,7 @@
+---
+solr_remote: true
+xwiki_subdomain: "xwiki"
+xwiki_domain: "{{ xwiki_subdomain }}.{{ inventory_hostname }}"
+xwiki_port: "8080"
+solr_domain: "solr.{{ inventory_hostname }}"
+solr_heap: "2g"

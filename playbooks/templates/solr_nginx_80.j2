@@ -1,0 +1,11 @@
+server {
+
+    server_name solr.{{ inventory_hostname }};
+    listen 80;
+
+    location / {
+        root /var/www/letsencrypt;
+        allow all;
+    }
+
+}

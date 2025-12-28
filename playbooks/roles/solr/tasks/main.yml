@@ -91,7 +91,7 @@
 
 - name: Remove broken core directories (if exist)
   file:
-    path: "/opt/solr-9.10.0/server/solr/{{ item.item }}"
+    path: "/opt/solr-{{ solr_version }}/server/solr/{{ item.item }}"
     state: absent
   loop: "{{ xwiki_cores.results }}"
   when: item.stat.exists | default(false)
@@ -100,7 +100,7 @@
 - name: Create symlinks from /opt/solr to /var/solr/data cores
   file:
     src: "/var/solr/data/{{ item.item }}"
-    dest: "/opt/solr-9.10.0/server/solr/{{ item.item }}"
+    dest: "/opt/solr-{{ solr_version }}/server/solr/{{ item.item }}"
     state: link
     owner: solr
     group: solr
@@ -114,7 +114,7 @@
 
 - name: Verify symlinks created correctly
   stat:
-    path: "/opt/solr-9.10.0/server/solr/{{ item }}"
+    path: "/opt/solr-{{ solr_version }}/server/solr/{{ item }}"
   register: symlinks_check
   loop:
     - xwiki_search_9

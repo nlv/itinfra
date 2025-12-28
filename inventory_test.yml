@@ -13,4 +13,5 @@ xwiki:
   hosts:
     nlvomsk.ru:
       ansible_user: root
+      xwiki_subdomain: xwiki
 

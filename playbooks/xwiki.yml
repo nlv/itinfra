@@ -24,53 +24,88 @@
 - name: Установка Solr
   hosts: solr
   tags: solr
-  vars:
-    solr_domain: "solr.{{ inventory_hostname }}"
   become: yes
 
-  # pre_tasks:
-  #   - name: Собрать факты о пакетах
-  #     package_facts:
-  #       manager: auto
-  #   - name: Собрать факты о сервисах
-  #     service_facts:
-  #   - name: Установить certbot метод на основе nginx
-  #     set_fact:
-  #       create_method: "{{ 'webroot' if (nginx_package is defined and nginx_package | length > 0 and nginx_service is defined and nginx_service.state == 'running') else 'standalone' }}"
-  #     vars:
-  #       nginx_package: "{{ ansible_facts.packages['nginx'] if ansible_facts.packages is defined and 'nginx' in ansible_facts.packages else [] }}"
-  #       nginx_service: "{{ ansible_facts.services['nginx.service'] if ansible_facts.services is defined and 'nginx.service' in ansible_facts.services else {} }}"
-
+  pre_tasks:
+    - name: Create LetsEncrypt webroot
+      file:
+        path: /var/www/letsencrypt/.well-known/acme-challenge
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+        recurse: yes
+    - name: Ensure webroot permissions
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: www-data
+        mode: '0775'
+        recurse: yes
+      loop:
+        - /var/www/letsencrypt
+        - /var/www/letsencrypt/.well-known
+        - /var/www/letsencrypt/.well-known/acme-challenge
+    - name: Create LetsEncrypt etc
+      file:
+        path: /etc/letsencrypt
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+        recurse: yes
+    - name: "Add options-ssl-nginx.conf to nginx config"
+      copy:
+        src: files/options-ssl-nginx.conf
+        dest: /etc/letsencrypt/options-ssl-nginx.conf 
+    - name: Generate DH params for nginx
+      command: openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
+      args:
+        creates: /etc/letsencrypt/ssl-dhparams.pem
+    - name: Set secure permissions on ssl-dhparams.pem
+      file:
+        path: /etc/letsencrypt/ssl-dhparams.pem
+        owner: root
+        group: root
+        mode: '0600'
+      become: yes
+    - name: Remove solr nginx conf file
+      file:
+        path: /etc/nginx/sites-enabled/solr.nlvomsk.ru.conf
+        state: absent
 
   roles:
     - role: solr
-      solr_version: "9.10.0"
-      solr_port: 8983
-      xwiki_solr_packages:
-        - xwiki-solr9-all 
-    # - role: geerlingguy.certbot
-    #   certbot_install_method: package
-    #   certbot_create_if_missing: true
-    #   certbot_create_method: "{{ create_method }}"
-    #   certbot_certs:
-    #     - domains:
-    #         - "{{ solr_domain }}"
-    #       email: "Leon.V.Nikitin@pravmail.ru"  
-    # - role: geerlingguy.nginx
-    #   nginx_vhosts:
-    #     - server_name: "{{ solr_domain }}"
-    #       root: "/var/www/"
-    #       index: "index.php index.html index.htm"
-    #       template: "{{ playbook_dir }}/templates/solr_nginx.j2" 
-      
+    - role: geerlingguy.nginx
+      nginx_remove_default_vhost: true
+      nginx_service_state: restarted
+      nginx_vhosts:
+        - server_name: "{{ solr_domain }}"
+          root: "/var/www/"
+          index: "index.php index.html index.htm"
+          template: "{{ playbook_dir }}/templates/solr_nginx_80.j2" 
+    - role: geerlingguy.certbot
+      certbot_install_method: package
+      certbot_create_if_missing: true
+      certbot_create_method: webroot
+      certbot_webroot: /var/www/letsencrypt 
+      certbot_certs:
+        - domains:
+            - "{{ solr_domain }}"
+          email: "Leon.V.Nikitin@pravmail.ru"  
+    - role: geerlingguy.nginx
+      nginx_vhosts:
+        - server_name: "{{ solr_domain }}"
+          root: "/var/www/"
+          index: "index.php index.html index.htm"
+          template: "{{ playbook_dir }}/templates/solr_nginx.j2" 
+
 
 - name: Установка xwiki
   hosts: xwiki
   tags: xwiki
   become: yes
-  vars:
-    xwiki_domain: "xwiki.{{ inventory_hostname }}"
-    xwiki_port: "8080"
 
   pre_tasks:
   - name: Установить hostname сервера
@@ -95,8 +130,6 @@
   hosts: xwiki
   tags: certbot
   become: yes
-  vars:
-    xwiki_domain: "xwiki.{{ inventory_hostname }}"
 
   pre_tasks:
     - name: Собрать факты о пакетах
@@ -129,9 +162,6 @@
   hosts: xwiki
   tags: nginx
   become: yes
-  vars:
-    xwiki_domain: "xwiki.{{ inventory_hostname }}"
-    xwiki_port: "8080"
 
   pre_tasks:
     - name: "Add options-ssl-nginx.conf to nginx config"

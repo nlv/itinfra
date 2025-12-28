@@ -7,5 +7,6 @@ solr_download_url: "https://dlcdn.apache.org/solr/solr/{{ solr_version }}/solr-{
 solr_user: solr
 solr_group: solr
 solr_port: 8983
+solr_domain: solr
 
 xwiki_solr_packages: [ "xwiki-solr9-all" ]

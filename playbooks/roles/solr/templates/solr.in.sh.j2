@@ -4,3 +4,5 @@ SOLR_HEAP="{{ solr_heap }}"
 # Отключаем Java Security Manager для Solr 9 (рекомендация XWiki)
 SOLR_SECURITY_MANAGER_ENABLED=false
 SOLR_JETTY_HOST="0.0.0.0"
+SOLR_OPTS="$SOLR_OPTS -Dsolr.config.lib.enabled=true"
+SOLR_OPTS="$SOLR_OPTS -Dsolr.sharedLib=/opt/solr-{{ solr_version }}/modules/analysis-extras/lib"

@@ -1,9 +1,9 @@
 server {
-    server_name xwiki.{{ inventory_hostname }};
+    server_name {{ xwiki_subdomain }}.{{ inventory_hostname }};
 
     listen 443 ssl; 
-    ssl_certificate /etc/letsencrypt/live/xwiki.{{ inventory_hostname }}/fullchain.pem; 
-    ssl_certificate_key /etc/letsencrypt/live/xwiki.{{ inventory_hostname }}/privkey.pem; 
+    ssl_certificate /etc/letsencrypt/live/{{ xwiki_subdomain }}.{{ inventory_hostname }}/fullchain.pem; 
+    ssl_certificate_key /etc/letsencrypt/live/{{ xwiki_subdomain }}.{{ inventory_hostname }}/privkey.pem; 
     include /etc/letsencrypt/options-ssl-nginx.conf; 
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; 
 
@@ -19,12 +19,12 @@ server {
 	}
 }
 server {
-    if ($host = xwiki.{{ inventory_hostname }}) {
+    if ($host = {{ xwiki_subdomain }}.{{ inventory_hostname }}) {
         return 301 https://$host$request_uri;
     } 
 
 
-    server_name xwiki.{{ inventory_hostname }};
+    server_name {{ xwiki_subdomain }}.{{ inventory_hostname }};
     listen 80;
     return 404; 
 
