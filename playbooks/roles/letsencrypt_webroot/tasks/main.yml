@@ -1,0 +1,50 @@
+#SPDX-License-Identifier: MIT-0
+# tasks file for letsencrypt_webroot
+---
+- name: Create LetsEncrypt webroot
+  file:
+    path: "{{ certbot_webroot }}/.well-known/acme-challenge"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+    recurse: yes
+- name: Ensure webroot permissions
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: www-data
+    mode: '0775'
+    recurse: yes
+  loop:
+    - "{{ certbot_webroot }}"
+    - "{{ certbot_webroot }}/.well-known"
+    - "{{ certbot_webroot }}/.well-known/acme-challenge"
+- name: Create LetsEncrypt etc
+  file:
+    path: /etc/letsencrypt
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+    recurse: yes
+- name: "Add options-ssl-nginx.conf to nginx config"
+  copy:
+    src: files/options-ssl-nginx.conf
+    dest: /etc/letsencrypt/options-ssl-nginx.conf 
+- name: Generate DH params for nginx
+  command: openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
+  args:
+    creates: /etc/letsencrypt/ssl-dhparams.pem
+- name: Set secure permissions on ssl-dhparams.pem
+  file:
+    path: /etc/letsencrypt/ssl-dhparams.pem
+    owner: root
+    group: root
+    mode: '0600'
+  become: yes
+- name: Remove solr nginx conf file
+  file:
+    path: "/etc/nginx/sites-enabled/{{ letsencrypt_webroot_domain }}.conf"
+    state: absent

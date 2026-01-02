@@ -21,7 +21,7 @@
 
 - name: Install xwiki-mariadb-common package
   apt:
-    name: "xwiki-mariadb-common"
+    name: "{{ xwiki_mariadb_package }}"
     state: present
     update_cache: yes
 
@@ -52,5 +52,5 @@
 - name: Open firewall for Tomcat
   ufw:
     rule: allow
-    port: 8080
+    port: "{{ xwiki_port }}"
     proto: tcp

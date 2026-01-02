@@ -10,12 +10,12 @@
       overwrite_global_mycnf: true
       mysql_bind_address: "0.0.0.0"
       mysql_databases:
-        - name: xwiki
+        - name: "{{ mariadb_database }}"
       mysql_users:
-        - name: xwiki
+        - name: "{{ mariadb_user }}"
           host: "%" 
-          password: xwiki
-          priv: "xwiki.*:ALL"
+          password: "{{ mariadb_password }}"
+          priv: "{{ mariadb_database }}.*:ALL"
       mysql_packages:
         - mariadb-client
         - mariadb-server
@@ -26,56 +26,9 @@
   tags: solr
   become: yes
 
-  pre_tasks:
-    - name: Create LetsEncrypt webroot
-      file:
-        path: /var/www/letsencrypt/.well-known/acme-challenge
-        state: directory
-        owner: www-data
-        group: www-data
-        mode: '0755'
-        recurse: yes
-    - name: Ensure webroot permissions
-      file:
-        path: "{{ item }}"
-        state: directory
-        owner: root
-        group: www-data
-        mode: '0775'
-        recurse: yes
-      loop:
-        - /var/www/letsencrypt
-        - /var/www/letsencrypt/.well-known
-        - /var/www/letsencrypt/.well-known/acme-challenge
-    - name: Create LetsEncrypt etc
-      file:
-        path: /etc/letsencrypt
-        state: directory
-        owner: root
-        group: root
-        mode: '0755'
-        recurse: yes
-    - name: "Add options-ssl-nginx.conf to nginx config"
-      copy:
-        src: files/options-ssl-nginx.conf
-        dest: /etc/letsencrypt/options-ssl-nginx.conf 
-    - name: Generate DH params for nginx
-      command: openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
-      args:
-        creates: /etc/letsencrypt/ssl-dhparams.pem
-    - name: Set secure permissions on ssl-dhparams.pem
-      file:
-        path: /etc/letsencrypt/ssl-dhparams.pem
-        owner: root
-        group: root
-        mode: '0600'
-      become: yes
-    - name: Remove solr nginx conf file
-      file:
-        path: /etc/nginx/sites-enabled/solr.nlvomsk.ru.conf
-        state: absent
-
   roles:
+    - role: letsencrypt_webroot
+      letsencrypt_webroot_domain: "{{ solr_domain}}"
     - role: solr
     - role: geerlingguy.nginx
       nginx_remove_default_vhost: true
@@ -101,90 +54,39 @@
           index: "index.php index.html index.htm"
           template: "{{ playbook_dir }}/templates/solr_nginx.j2" 
 
-
 - name: Установка xwiki
   hosts: xwiki
   tags: xwiki
   become: yes
 
-  pre_tasks:
-  - name: Установить hostname сервера
-    hostname:
-      name: "{{ inventory_hostname }}"
-    notify: update hosts file
-
   roles:
+    - role: letsencrypt_webroot
+      letsencrypt_webroot_domain: "{{ xwiki_domain}}"
     - role: xwiki
       xwiki_mariadb_host: "{{ hostvars[groups.db[0]].inventory_hostname }}"
       xwiki_solr_host: "{{ hostvars[groups.solr[0]].inventory_hostname }}"
-      xwiki_mariadb_user: "xwiki"
-      xwiki_mariadb_password: "xwiki"
-
-  handlers:
-    - name: update hosts file
-      service:
-        name: systemd-networkd
-        state: restarted
-
-- name: Установка certbot
-  hosts: xwiki
-  tags: certbot
-  become: yes
-
-  pre_tasks:
-    - name: Собрать факты о пакетах
-      package_facts:
-        manager: auto
-    - name: Собрать факты о сервисах
-      service_facts:
-    - name: Установить certbot метод на основе nginx
-      set_fact:
-        create_method: "{{ 'webroot' if (nginx_package is defined and nginx_package | length > 0 and nginx_service is defined and nginx_service.state == 'running') else 'standalone' }}"
-      vars:
-        nginx_package: "{{ ansible_facts.packages['nginx'] if ansible_facts.packages is defined and 'nginx' in ansible_facts.packages else [] }}"
-        nginx_service: "{{ ansible_facts.services['nginx.service'] if ansible_facts.services is defined and 'nginx.service' in ansible_facts.services else {} }}"
-    - name: Показать выбранный метод
-      debug:
-        msg: "create_method = {{ create_method }}"
-
-
-  roles:
-      - role: geerlingguy.certbot
-        certbot_install_method: package
-        certbot_create_if_missing: true
-        certbot_create_method: "{{ create_method }}"
-        certbot_certs:
-          - domains:
-              - "{{ xwiki_domain }}"
-            email: "Leon.V.Nikitin@pravmail.ru"
-
-- name: Установка nginx
-  hosts: xwiki
-  tags: nginx
-  become: yes
-
-  pre_tasks:
-    - name: "Add options-ssl-nginx.conf to nginx config"
-      copy:
-        src: files/options-ssl-nginx.conf
-        dest: /etc/letsencrypt/options-ssl-nginx.conf 
-    - name: Generate DH params for nginx
-      command: openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
-      args:
-        creates: /etc/letsencrypt/ssl-dhparams.pem
-    - name: Set secure permissions on ssl-dhparams.pem
-      file:
-        path: /etc/letsencrypt/ssl-dhparams.pem
-        owner: root
-        group: root
-        mode: '0600'
-      become: yes
-
-
-  roles:
+      xwiki_mariadb_user: "{{ mariadb_user }}"
+      xwiki_mariadb_password: "{{ mariadb_password }}"
+    - role: geerlingguy.nginx
+      nginx_remove_default_vhost: true
+      nginx_service_state: restarted
+      nginx_vhosts:
+        - server_name: "{{ xwiki_domain }}"
+          root: "/var/www/"
+          index: "index.php index.html index.htm"
+          template: "{{ playbook_dir }}/templates/xwiki_nginx_80.j2" 
+    - role: geerlingguy.certbot
+      certbot_install_method: package
+      certbot_create_if_missing: true
+      certbot_create_method: webroot
+      certbot_webroot: /var/www/letsencrypt 
+      certbot_certs:
+        - domains:
+            - "{{ xwiki_domain }}"
+          email: "Leon.V.Nikitin@pravmail.ru"  
     - role: geerlingguy.nginx
       nginx_vhosts:
         - server_name: "{{ xwiki_domain }}"
           root: "/var/www/"
           index: "index.php index.html index.htm"
-          template: "{{ playbook_dir }}/templates/xwiki_nginx.j2"
+          template: "{{ playbook_dir }}/templates/xwiki_nginx.j2" 

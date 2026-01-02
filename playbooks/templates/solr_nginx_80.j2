@@ -1,6 +1,6 @@
 server {
 
-    server_name solr.{{ inventory_hostname }};
+    server_name {{ solr_domain }};
     listen 80;
 
     location / {

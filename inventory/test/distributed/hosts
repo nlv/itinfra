@@ -10,7 +10,7 @@ all:
         nlvomsk.ru:
           ansible_user: root
           solr_heap: "2g"
-          solr_subdomain: solr
+          # solr_subdomain: solr
     xwiki:
       hosts:
         nlvomsk.ru:

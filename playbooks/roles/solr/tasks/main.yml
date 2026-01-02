@@ -47,8 +47,8 @@
   file:
     path: /opt/solr
     state: directory
-    owner: solr
-    group: solr
+    owner: "{{ solr_user }}"
+    group: "{{ solr_group }}"
     recurse: yes
     mode: '0755'
   become: yes
@@ -102,8 +102,8 @@
     src: "/var/solr/data/{{ item.item }}"
     dest: "/opt/solr-{{ solr_version }}/server/solr/{{ item.item }}"
     state: link
-    owner: solr
-    group: solr
+    owner: "{{ solr_user }}"
+    group: "{{ solr_group }}"
     mode: '0755'
   loop: "{{ xwiki_cores.results }}"
   when: 

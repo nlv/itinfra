@@ -1,9 +1,9 @@
 server {
-    server_name solr.{{ inventory_hostname }};
+    server_name {{ solr_domain }};
 
     listen 443 ssl; 
-    ssl_certificate /etc/letsencrypt/live/solr.{{ inventory_hostname }}/fullchain.pem; 
-    ssl_certificate_key /etc/letsencrypt/live/solr.{{ inventory_hostname }}/privkey.pem; 
+    ssl_certificate /etc/letsencrypt/live/{{ solr_domain }}/fullchain.pem; 
+    ssl_certificate_key /etc/letsencrypt/live/{{ solr_domain }}/privkey.pem; 
     include /etc/letsencrypt/options-ssl-nginx.conf; 
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; 
 
@@ -19,7 +19,7 @@ server {
 	}
 }
 server {
-    if ($host = solr.{{ inventory_hostname }}) {
+    if ($host = {{ solr_domain }}) {
         return 301 https://$host$request_uri;
     } 
 
@@ -30,7 +30,7 @@ server {
     }
 
 
-    server_name solr.{{ inventory_hostname }};
+    server_name {{ solr_domain }};
     listen 80;
     return 404; 
 

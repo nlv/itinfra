@@ -1,0 +1,5 @@
+#SPDX-License-Identifier: MIT-0
+# defaults file for letsencrypt_webroot
+---
+certbot_webroot: /var/www/letsencrypt
+letsencrypt_webroot_domain: 
