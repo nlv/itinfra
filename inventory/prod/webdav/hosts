@@ -1,0 +1,8 @@
+---
+all:
+  children:
+    webdav:
+      hosts:
+        nlvomsk.ru:
+          ansible_user: root
+

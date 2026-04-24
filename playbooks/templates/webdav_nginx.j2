@@ -1,0 +1,43 @@
+server {
+    server_name {{ webdav_domain }};
+
+    root {{ webdav_dir }};
+
+    charset utf-8;
+
+    dav_methods PUT DELETE MKCOL COPY MOVE;
+    dav_ext_methods PROPFIND OPTIONS LOCK UNLOCK;
+#    dav_ext_lock_zone zone=webdav:10m
+    dav_access user:rw group:rw all:r;
+
+    location / {
+        auth_basic "WebDAV";
+        auth_basic_user_file /etc/nginx/.htpasswd;
+        autoindex on;
+        client_max_body_size 0;
+        dav_ext_lock zone=webdav;
+        create_full_put_path on;
+    }
+
+    listen 443 ssl; 
+    ssl_certificate /etc/letsencrypt/live/{{ webdav_domain }}/fullchain.pem; 
+    ssl_certificate_key /etc/letsencrypt/live/{{ webdav_domain }}/privkey.pem; 
+    include /etc/letsencrypt/options-ssl-nginx.conf; 
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; 
+
+}
+server {
+    if ($host = {{ webdav_domain }}) {
+        return 301 https://$host$request_uri;
+    } 
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+    }
+
+
+    server_name {{ webdav_domain }};
+    listen 80;
+    return 404; 
+
+}

@@ -1,0 +1,79 @@
+---
+- name: Установка nginx и сертификата
+  hosts: webdav
+  tags: letsencrypt
+  become: yes
+
+  roles:
+    - role: letsencrypt_webroot
+      letsencrypt_webroot_domain: "{{ webdav_domain}}"
+    - role: geerlingguy.nginx
+      nginx_remove_default_vhost: true
+      nginx_service_state: restarted
+      nginx_config_template_disable: true
+      nginx_vhosts:
+        - server_name: "{{ webdav_domain }}"
+          root: "/var/www/"
+          index: "index.php index.html index.htm"
+          template: "{{ playbook_dir }}/templates/webdav_nginx_80.j2" 
+    - role: geerlingguy.certbot
+      certbot_install_method: package
+      certbot_create_if_missing: true
+      certbot_create_method: webroot
+      certbot_webroot: /var/www/letsencrypt 
+      certbot_certs:
+        - domains:
+            - "{{ webdav_domain }}"
+          email: "Leon.V.Nikitin@pravmail.ru"  
+
+- name: установка расширения webdav для nginx
+  hosts: webdav
+  tags: webdav, t2
+  tasks:
+    - name: Установить libnginx-mod-http-dav-ext
+      apt:
+        name: libnginx-mod-http-dav-ext
+        state: present
+        update_cache: yes
+    - name: установка папки для webdav
+      file:
+        path: "{{ webdav_dir }}"
+        state: directory
+        owner: "{{ webdav_user }}"
+        group: "{{ webdav_group }}"
+        recurse: yes
+        mode: '0755'
+      become: yes
+    - name: Добавить dav_ext_lock_zone в http блок nginx.conf
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/nginx.conf
+        line: "    dav_ext_lock_zone zone=webdav:10m;"
+        regexp: '^\\s*dav_ext_lock_zone zone=webdav'
+        insertbefore: "include /etc/nginx/sites-enabled/.*;"
+        state: present
+        backup: yes
+      notify: restart nginx
+      become: yes
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: restarted
+        enabled: yes
+      become: yes
+
+- name: Установка точки доступа
+  hosts: webdav
+  tags: webdav,t
+  become: yes
+
+  roles:
+    - role: geerlingguy.nginx
+      nginx_config_template_disable: true
+      nginx_vhosts:
+        - server_name: "{{ webdav_domain }}"
+          root: "/var/www/"
+          index: "index.php index.html index.htm"
+          template: "{{ playbook_dir }}/templates/webdav_nginx.j2" 
+

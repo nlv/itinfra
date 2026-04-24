@@ -1,0 +1,5 @@
+---
+webdav_domain: "webdav.{{ inventory_hostname }}"
+webdav_dir: /var/www/webdav
+webdav_user: www-data
+webdav_group: www-data
