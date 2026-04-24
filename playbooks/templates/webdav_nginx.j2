@@ -27,17 +27,14 @@ server {
 
 }
 server {
-    if ($host = {{ webdav_domain }}) {
-        return 301 https://$host$request_uri;
-    } 
+    listen 80;
+    server_name {{ webdav_domain }};
 
     location /.well-known/acme-challenge/ {
         root /var/www/letsencrypt;
     }
 
-
-    server_name {{ webdav_domain }};
-    listen 80;
-    return 404; 
-
+    location / {
+        return 301 https://$host$request_uri;
+    }
 }

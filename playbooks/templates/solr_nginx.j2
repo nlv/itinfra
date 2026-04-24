@@ -19,19 +19,14 @@ server {
 	}
 }
 server {
-    if ($host = {{ solr_domain }}) {
-        return 301 https://$host$request_uri;
-    } 
-
-    # root /var/www;
+    listen 80;
+    server_name {{ solr_domain }};
 
     location /.well-known/acme-challenge/ {
         root /var/www/letsencrypt;
     }
 
-
-    server_name {{ solr_domain }};
-    listen 80;
-    return 404; 
-
+    location / {
+        return 301 https://$host$request_uri;
+    }
 }
