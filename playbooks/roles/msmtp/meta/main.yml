@@ -1,0 +1,10 @@
+galaxy_info:
+  author: Leon Nikitin
+  description: Install msmtp as send-only MTA, relay via SMTP (default Yandex).
+  license: MIT
+  min_ansible_version: "2.10"
+  galaxy_tags:
+    - mail
+    - msmtp
+    - monitoring
+dependencies: []

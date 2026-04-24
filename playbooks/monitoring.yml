@@ -1,0 +1,7 @@
+---
+- name: Настройка инфраструктуры мониторинга (email-алерты)
+  hosts: monitoring
+  tags: monitoring
+  become: yes
+  roles:
+    - role: msmtp

@@ -1,0 +1,19 @@
+---
+# defaults file for msmtp role
+# Send-only MTA (msmtp) forwarding system mail (systemd OnFailure, cron) to SMTP relay.
+
+# Phase 1 defaults: Yandex (smtp.yandex.ru:465, implicit TLS).
+# Phase 2 (Discourse's own Postfix): override msmtp_host/port/user in group_vars.
+msmtp_host: smtp.yandex.ru
+msmtp_port: 465
+msmtp_tls: "on"
+msmtp_tls_starttls: "off"
+
+# Envelope and auth identity. Must match the authenticated Yandex account,
+# otherwise Yandex rejects the message.
+msmtp_user: leon.v.nikitin@pravmail.ru
+msmtp_from: leon.v.nikitin@pravmail.ru
+
+# msmtp_password — provided via vault (see monitoring group in hosts.yml)
+
+msmtp_logfile: /var/log/msmtp.log

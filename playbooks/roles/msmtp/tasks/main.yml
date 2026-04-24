@@ -1,0 +1,28 @@
+---
+# tasks file for msmtp role
+
+- name: Установить msmtp и sendmail-совместимость
+  ansible.builtin.apt:
+    name:
+      - msmtp       # собственно demon (одноразовый вызов)
+      - msmtp-mta   # ставит /usr/sbin/sendmail симлинк на msmtp через update-alternatives
+    state: present
+    update_cache: yes
+
+- name: Развернуть /etc/msmtprc (с vault-паролем)
+  ansible.builtin.template:
+    src: msmtprc.j2
+    dest: /etc/msmtprc
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true  # чтобы --diff не печатал plaintext пароля в stdout
+
+- name: Убедиться что /var/log/msmtp.log существует и доступен только root
+  ansible.builtin.copy:
+    content: ''
+    dest: "{{ msmtp_logfile }}"
+    force: no              # не перетирать существующий
+    owner: root
+    group: root
+    mode: '0600'

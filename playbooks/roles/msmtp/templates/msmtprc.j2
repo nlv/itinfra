@@ -1,0 +1,16 @@
+# Managed by ansible — do not edit manually
+# Send-only MTA config for system-generated email (systemd OnFailure, cron)
+
+defaults
+auth            on
+tls             {{ msmtp_tls }}
+tls_starttls    {{ msmtp_tls_starttls }}
+tls_trust_file  /etc/ssl/certs/ca-certificates.crt
+logfile         {{ msmtp_logfile }}
+
+account         default
+host            {{ msmtp_host }}
+port            {{ msmtp_port }}
+from            {{ msmtp_from }}
+user            {{ msmtp_user }}
+password        {{ msmtp_password }}

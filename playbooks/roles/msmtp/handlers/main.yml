@@ -1,0 +1,3 @@
+---
+# handlers file for msmtp role
+# msmtp — не демон: читает /etc/msmtprc при каждом вызове. Хендлеры не нужны.
