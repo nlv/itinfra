@@ -1,0 +1,18 @@
+---
+# tasks for cert_monitor role
+
+- name: Разложить скрипт проверки срока сертификатов
+  ansible.builtin.copy:
+    src: cert-expiry-check.sh
+    dest: "{{ cert_monitor_script_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Установить cron.d запись для ежедневной проверки
+  ansible.builtin.template:
+    src: cron-cert-check.j2
+    dest: "{{ cert_monitor_cron_path }}"
+    owner: root
+    group: root
+    mode: '0644'   # cron.d требует 0644 и владельца root

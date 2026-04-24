@@ -1,0 +1,3 @@
+---
+# handlers for cert_monitor role
+# cron читает /etc/cron.d/* сам, перезагружать демона не нужно.

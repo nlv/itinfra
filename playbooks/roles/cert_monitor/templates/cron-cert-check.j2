@@ -1,0 +1,10 @@
+# Managed by ansible (role: cert_monitor). Do not edit manually.
+# Ежедневная проверка сроков действия Let's Encrypt сертификатов.
+# Если что-то сломается в самом скрипте (stderr) — письмо от cron пойдёт на MAILTO.
+# Если скрипт отработал, но нашёл истекающие серты — он сам шлёт сводное письмо.
+
+MAILTO={{ cert_monitor_recipient }}
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+{{ cert_monitor_cron_time }} root {{ cert_monitor_script_path }} {{ cert_monitor_warn_days }} {{ cert_monitor_recipient }}

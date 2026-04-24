@@ -1,0 +1,15 @@
+---
+# defaults for cert_monitor role
+# Проверяет Let's Encrypt сертификаты в /etc/letsencrypt/live/*/fullchain.pem
+# и шлёт ОДНО письмо, если хоть один из них истекает раньше чем через warn_days.
+
+cert_monitor_warn_days: 14
+cert_monitor_recipient: leon.v.nikitin@pravmail.ru
+
+# Расписание cron.d (standard cron format: m h dom mon dow)
+# Раз в сутки в 06:00 серверного времени (UTC на timeweb-VPS → 09:00 МСК).
+cert_monitor_cron_time: "0 6 * * *"
+
+# Пути — обычно менять не нужно
+cert_monitor_script_path: /usr/local/bin/cert-expiry-check.sh
+cert_monitor_cron_path:   /etc/cron.d/cert-expiry-check
